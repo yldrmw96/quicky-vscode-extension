@@ -6,7 +6,7 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 
 export default [
   {
-    ignores: ['node_modules', 'out', '*.vsix', 'workscene.config.json'],
+    ignores: ['node_modules', 'dist', 'out', '*.vsix', 'workscene.config.json'],
   },
   {
     languageOptions: {

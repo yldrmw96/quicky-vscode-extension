@@ -1,0 +1,7 @@
+{
+  "extends": "./settings.dev.json",
+  "settings": {
+    "editor.formatOnPaste": true,
+    "explorer.compactFolders": true
+  }
+}

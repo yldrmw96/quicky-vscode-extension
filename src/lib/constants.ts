@@ -1,6 +1,9 @@
+import { l10n } from 'vscode'
+
 import RawSettingDefinition from '@type/raw-setting-definition'
 
 export const EXTENSION_NAME: string = 'Quicky'
+
 export const EXTENSION_ID: string = EXTENSION_NAME.toLowerCase()
 
 export const CONFIG_SECTION: string = EXTENSION_ID.toLowerCase()
@@ -12,10 +15,10 @@ export const CONFIGURATION_NAME: string = `${CONFIG_SECTION}.${CONFIG_SETTING_DE
 export const DEFAULT_CONFIG_DEFINITIONS: RawSettingDefinition[] = [
   {
     id: 'workbench.experimental.share.enabled',
-    label: 'Share button visibility',
+    label: l10n.t('Share button visibility'),
     options: [
-      { value: true, label: 'Visible' },
-      { value: false, label: 'Hidden' },
+      { value: true, label: l10n.t('Visible') },
+      { value: false, label: l10n.t('Hidden') },
     ],
     defaultOptionValue: true,
   },
@@ -24,19 +27,19 @@ export const DEFAULT_CONFIG_DEFINITIONS: RawSettingDefinition[] = [
 export const RAW_BUILTIN_DEFINITIONS: RawSettingDefinition[] = [
   {
     id: 'typescript.referencesCodeLens.enabled',
-    label: 'TypeScript Reference CodeLens',
+    label: l10n.t('TypeScript Reference CodeLens'),
     options: [
-      { value: true, label: 'On' },
-      { value: false, label: 'Off' },
+      { value: true, label: l10n.t('On') },
+      { value: false, label: l10n.t('Off') },
     ],
     defaultOptionValue: true,
   },
   {
     id: 'javascript.referencesCodeLens.enabled',
-    label: 'JavaScript Reference CodeLens',
+    label: l10n.t('JavaScript Reference CodeLens'),
     options: [
-      { value: true, label: 'On' },
-      { value: false, label: 'Off' },
+      { value: true, label: l10n.t('On') },
+      { value: false, label: l10n.t('Off') },
     ],
     defaultOptionValue: true,
   },

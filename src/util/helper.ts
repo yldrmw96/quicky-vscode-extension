@@ -4,8 +4,7 @@ import RawSettingDefinition from '@/type/raw-setting-definition'
 import SettingDefinition from '@/type/setting-definition'
 import SettingOptionDefinition from '@/type/setting-option-definition'
 import RawSettingOption from '@/type/raw-setting-option'
-import { commands as vscCmds } from 'vscode'
-import { ConfigurationTarget } from 'vscode'
+import { commands as vscCmds, ConfigurationTarget, l10n } from 'vscode'
 
 export function hasAnyUserValue(inspect: ConfigurationInspection<unknown[]> | undefined): boolean {
   if (!inspect) {
@@ -103,10 +102,10 @@ export function serializeRawValueForContext(value: ValueType): string {
 
 export function valueToDisplayString(value: ValueType): string {
   if (value === null) {
-    return 'null'
+    return l10n.t('null')
   }
   if (typeof value === 'boolean') {
-    return value ? 'true' : 'false'
+    return value ? l10n.t('true') : l10n.t('false')
   }
   return String(value)
 }

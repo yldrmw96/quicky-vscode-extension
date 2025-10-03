@@ -8,5 +8,15 @@
   "[{0}] Default definitions added to user settings.": "[{0}] Default definitions added to user settings.",
   "Active: {0}": "Active: {0}",
   "Selected value does not match any defined option": "Selected value does not match any defined option",
+  "Share button visibility": "Share button visibility",
+  "Visible": "Visible",
+  "Hidden": "Hidden",
+  "TypeScript Reference CodeLens": "TypeScript Reference CodeLens",
+  "On": "On",
+  "Off": "Off",
+  "JavaScript Reference CodeLens": "JavaScript Reference CodeLens",
+  "true": "true",
+  "false": "false",
+  "null": "null",
   "{0}: {1}": "{0}: {1}"
 }

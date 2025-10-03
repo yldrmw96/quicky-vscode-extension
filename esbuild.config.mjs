@@ -5,7 +5,7 @@ const watch = process.argv.includes('--watch')
 
 const buildOptions = {
   entryPoints: ['src/extension.ts'],
-  outfile: 'out/extension.js',
+  outfile: 'dist/extension.js',
   bundle: true,
   platform: 'node',
   target: 'node18',

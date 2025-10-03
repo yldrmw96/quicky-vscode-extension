@@ -1,0 +1,15 @@
+{
+  "files.exclude": {
+    "dist": false,
+    "node_modules": true,
+    "out": false,
+    ".gitignore": true,
+    ".prettier*": true,
+    ".vscodeignore": true,
+    "LICENSE": true
+  },
+  "search.exclude": {
+    "dist": true
+  },
+  "typescript.tsc.autoDetect": "off"
+}
