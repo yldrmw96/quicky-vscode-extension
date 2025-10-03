@@ -14,6 +14,9 @@ import {
   Range,
   Selection,
   WorkspaceConfiguration,
+  QuickPickItem,
+  QuickPickItemKind,
+  ThemeIcon,
 } from 'vscode'
 
 import ValueType from '@type/option-value'
@@ -22,7 +25,11 @@ import SettingDefinition from '@type/setting-definition'
 import RawSettingDefinition from '@type/raw-setting-definition'
 import ConfigurationInspection from '@type/configuration-inspection'
 import SettingOptionDefinition from '@type/setting-option-definition'
-import { DefinitionQuickPickItem, NavigateQuickPickItem, OptionQuickPickItem } from '@type/pick-item'
+import {
+  DefinitionQuickPickItem,
+  NavigateQuickPickItem,
+  OptionQuickPickItem,
+} from '@type/pick-item'
 import { DEFAULT_CONFIG_DEFINITIONS, RAW_BUILTIN_DEFINITIONS } from '@lib/constants'
 import {
   CONFIG_SECTION,
@@ -50,10 +57,12 @@ import {
  */
 export default class ExtensionManager implements Disposable {
   // #region Properties
+
   /**
    * Ayar tanımları.
    */
-  private definitions: SettingDefinition[] = []
+  private settings: SettingDefinition[] = []
+
   /**
    * Ayar tanımlarının `ID`leri.
    */
@@ -78,31 +87,29 @@ export default class ExtensionManager implements Disposable {
    * Çıktı kanalı.
    */
   private readonly outputChannel = vscWindow.createOutputChannel(EXTENSION_NAME)
-
   // #region CommandIDs
+
   /**
    * Konfigürasyon anahtarı: `quicky.showSettingsMenu`
    */
   public static SHOW_SETTINGS_MENU_COMMAND_ID = makeCommandId('showSettingsMenu')
   // #endregion CommandIDs
-
   // #endregion
 
   // #region Lifecycle
-
   constructor(private readonly extensionContext: ExtensionContext) {
     this.extensionContext.subscriptions.push(this.outputChannel)
   }
 
   async init(): Promise<void> {
-    await this.installInitialDefaults()
+    await this.initializeDefaults()
     await this.reload(true)
 
     const commandDisposable = vscCmds.registerCommand(
       ExtensionManager.SHOW_SETTINGS_MENU_COMMAND_ID,
       async () => {
         await this.reload(false)
-        if (this.definitions.length === 0) {
+        if (this.settings.length === 0) {
           void vscWindow.showInformationMessage(l10n.t('No settings available to display.'))
           return
         }
@@ -111,17 +118,13 @@ export default class ExtensionManager implements Disposable {
     )
 
     this.extensionContext.subscriptions.push(commandDisposable)
-
     await this.updateContext()
   }
 
   dispose(): void {
-    if (this.disposed) {
-      return
-    }
+    if (this.disposed) return
     this.disposed = true
   }
-
   // #endregion Lifecycle
 
   // #region Methods
@@ -156,7 +159,7 @@ export default class ExtensionManager implements Disposable {
     const configuration = vscWorkspace.getConfiguration()
     const promises: Promise<void>[] = []
 
-    for (const definition of this.definitions) {
+    for (const definition of this.settings) {
       const inspect = configuration.inspect<unknown>(definition.id)
       const currentValue = this.currentValueFor(definition, configuration, inspect)
       promises.push(setContextValue(definition.contextKey, currentValue))
@@ -221,11 +224,11 @@ export default class ExtensionManager implements Disposable {
       }
     }
 
-    this.definitions = Array.from(definitionsMap.values())
-    this.configurationKeys = new Set(this.definitions.map((definition) => definition.id))
+    this.settings = Array.from(definitionsMap.values())
+    this.configurationKeys = new Set(this.settings.map((definition) => definition.id))
   }
 
-  private async installInitialDefaults(): Promise<void> {
+  private async initializeDefaults(): Promise<void> {
     const configuration = vscWorkspace.getConfiguration(CONFIG_SECTION)
     const inspect = configuration.inspect<RawSettingDefinition[]>(CONFIG_SETTING_DEFINITIONS)
     if (hasAnyUserValue(inspect)) {
@@ -316,7 +319,7 @@ export default class ExtensionManager implements Disposable {
   private async presentPicker(): Promise<void> {
     const configuration = vscWorkspace.getConfiguration()
 
-    const definitionItems: DefinitionQuickPickItem[] = this.definitions.map((definition) => {
+    const definitionItems: DefinitionQuickPickItem[] = this.settings.map((definition) => {
       const inspect = configuration.inspect<unknown>(definition.id)
       const currentValue = this.currentValueFor(definition, configuration, inspect)
       const option = this.optionMatching(definition, currentValue, inspect)
@@ -333,13 +336,24 @@ export default class ExtensionManager implements Disposable {
     }
 
     const goToSettingsItem: NavigateQuickPickItem = {
-      label: `$(gear) ${l10n.t('Go to Quicky settings')}`,
-      detail: l10n.t('Open settings.json where Quicky settings are stored'),
+      label: `${l10n.t('Go to Quicky settings')}`,
+      description: l10n.t('Open configuration file'),
       quickyNavigate: true,
+      buttons: [
+        {
+          iconPath: new ThemeIcon('arrow-right'),
+          tooltip: l10n.t('Go to Quicky settings'),
+        },
+      ],
+    }
+    const separatorItem: QuickPickItem = {
+      label: 'Jump',
+      kind: QuickPickItemKind.Separator,
     }
 
-    const items: Array<DefinitionQuickPickItem | NavigateQuickPickItem> = [
+    const items: Array<DefinitionQuickPickItem | NavigateQuickPickItem | QuickPickItem> = [
       ...definitionItems,
+      separatorItem,
       goToSettingsItem,
     ]
 
@@ -352,7 +366,7 @@ export default class ExtensionManager implements Disposable {
     }
 
     if ('quickyNavigate' in picked) {
-      await this.revealQuickySettings()
+      await this.revealDefinitionsInSettingsFile()
       return
     }
 
@@ -489,4 +503,45 @@ export default class ExtensionManager implements Disposable {
   }
   // #endregion UI
   // #endregion Methods
+  // Unminify and fix the code
+  async revealDefinitionsInSettingsFile(): Promise<void> {
+    await vscCmds.executeCommand('workbench.action.openSettingsJson')
+    const editor = vscWindow.activeTextEditor
+    if (!editor) return
+    const document = editor.document
+    const text = document.getText()
+    const index = text.indexOf('"quicky.settingDefinitions"')
+    if (index === -1) return
+    const position = document.positionAt(index)
+    editor.selection = new Selection(position, position)
+    const range = new Range(position, position)
+    editor.revealRange(range, TextEditorRevealType.AtTop)
+    void vscWindow.showInformationMessage(
+      l10n.t(
+        'Add `{0}` to the opened settings file to configure Quicky.',
+        '"quicky.settingDefinitions"',
+      ),
+    )
+  }
+  // await o.commands.executeCommand('workbench.action.openSettingsJson')
+  // let t = o.window.activeTextEditor
+  // if (!t) return
+  // let n = t.document,
+  //   i = b,
+  //   s = n.getText(),
+  //   r = s.indexOf(i)
+  // if (r === -1) {
+  //   let f = n.positionAt(s.length)
+  //   t.selection = new o.Selection(f, f)
+  //   let c = n.lineAt(Math.max(f.line - 1, 0)).range
+  //   ;(t.revealRange(c),
+  //     o.window.showInformationMessage(
+  //       o.l10n.t('Add `{0}` to the opened settings file to configure Quicky.', i),
+  //     ))
+  //   return
+  // }
+  // let a = n.positionAt(r)
+  // t.selection = new o.Selection(a, a)
+  // let u = n.lineAt(a.line).range
+  // t.revealRange(u)
 }

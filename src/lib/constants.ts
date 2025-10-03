@@ -1,6 +1,7 @@
 import { l10n } from 'vscode'
 
 import RawSettingDefinition from '@type/raw-setting-definition'
+import QuickyConfigurationItemSchema from '@/type/setting-schema'
 
 export const EXTENSION_NAME: string = 'Quicky'
 
@@ -42,5 +43,18 @@ export const RAW_BUILTIN_DEFINITIONS: RawSettingDefinition[] = [
       { value: false, label: l10n.t('Off') },
     ],
     defaultOptionValue: true,
+  },
+]
+
+export const defaultSettingsSchema: QuickyConfigurationItemSchema[] = [
+  {
+    key: 'typescript.referencesCodeLens.enabled',
+    label: l10n.t('TypeScript Reference CodeLens'),
+    value: {
+      type: 'toggle',
+      default: true,
+      labels: { on: l10n.t('On'), off: l10n.t('Off') },
+      mapping: { on: 'true', off: 'false' },
+    },
   },
 ]

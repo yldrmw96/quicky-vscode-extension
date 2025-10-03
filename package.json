@@ -51,9 +51,6 @@
   ],
   "qna": "marketplace",
   "main": "./dist/extension.js",
-  "activationEvents": [
-    "onCommand:quicky.showSettingsMenu"
-  ],
   "contributes": {
     "configuration": {
       "title": "%configuration.title%",

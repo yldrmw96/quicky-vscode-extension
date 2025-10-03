@@ -24,3 +24,6 @@ interface ValueConfiguration {
   /** Değer eşleştirmesi, örn: { "on": true, "off": false } */
   mapping: Record<string, string>
 }
+
+export default QuickyConfigurationItemSchema
+export type { ValueConfiguration }

@@ -5,7 +5,7 @@
     "dist": false,
     "node_modules": true,
     "out": false,
-    ".gitignore": true,
+    ".gitignore": false,
     ".prettier*": true,
     ".vscodeignore": true,
     "LICENSE": true
