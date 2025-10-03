@@ -18,5 +18,7 @@
   "JavaScript Reference CodeLens": "JavaScript Reference CodeLens",
   "true": "true",
   "false": "false",
-  "null": "null"
+  "null": "null",
+  "Go to Quicky settings": "Quicky ayarlarına git",
+  "Open settings.json where Quicky settings are stored": "Quicky ayarlarının bulunduğu settings.json dosyasını aç"
 }

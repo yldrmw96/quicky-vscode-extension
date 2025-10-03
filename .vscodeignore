@@ -24,6 +24,7 @@ node_modules/**
 !LICENSE
 !LICENSE.txt
 !out/**
+!dist/**
 !res/**
 
 **/.DS_Store

@@ -18,5 +18,7 @@
   "JavaScript Reference CodeLens": "CodeLens ссылок JavaScript",
   "true": "true",
   "false": "false",
-  "null": "null"
+  "null": "null",
+  "Go to Quicky settings": "Перейти к настройкам Quicky",
+  "Open settings.json where Quicky settings are stored": "Открыть settings.json с настройками Quicky"
 }

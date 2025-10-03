@@ -13,4 +13,8 @@ interface OptionQuickPickItem extends QuickPickItem {
   option: SettingOptionDefinition
 }
 
-export { DefinitionQuickPickItem, OptionQuickPickItem }
+interface NavigateQuickPickItem extends QuickPickItem {
+  quickyNavigate: true
+}
+
+export { DefinitionQuickPickItem, OptionQuickPickItem, NavigateQuickPickItem }

@@ -3,10 +3,16 @@ import {
   ConfigurationTarget,
   Disposable,
   ExtensionContext,
+  TextDocument,
+  TextEditorRevealType,
+  Uri,
   l10n,
   commands as vscCmds,
   window as vscWindow,
   workspace as vscWorkspace,
+  Position,
+  Range,
+  Selection,
   WorkspaceConfiguration,
 } from 'vscode'
 
@@ -16,7 +22,7 @@ import SettingDefinition from '@type/setting-definition'
 import RawSettingDefinition from '@type/raw-setting-definition'
 import ConfigurationInspection from '@type/configuration-inspection'
 import SettingOptionDefinition from '@type/setting-option-definition'
-import { DefinitionQuickPickItem, OptionQuickPickItem } from '@type/pick-item'
+import { DefinitionQuickPickItem, NavigateQuickPickItem, OptionQuickPickItem } from '@type/pick-item'
 import { DEFAULT_CONFIG_DEFINITIONS, RAW_BUILTIN_DEFINITIONS } from '@lib/constants'
 import {
   CONFIG_SECTION,
@@ -310,7 +316,7 @@ export default class ExtensionManager implements Disposable {
   private async presentPicker(): Promise<void> {
     const configuration = vscWorkspace.getConfiguration()
 
-    const items: DefinitionQuickPickItem[] = this.definitions.map((definition) => {
+    const definitionItems: DefinitionQuickPickItem[] = this.definitions.map((definition) => {
       const inspect = configuration.inspect<unknown>(definition.id)
       const currentValue = this.currentValueFor(definition, configuration, inspect)
       const option = this.optionMatching(definition, currentValue, inspect)
@@ -322,16 +328,31 @@ export default class ExtensionManager implements Disposable {
       }
     })
 
-    if (items.length === 0) {
+    if (definitionItems.length === 0) {
       void vscWindow.showInformationMessage(l10n.t('No settings available to display.'))
-      return
     }
+
+    const goToSettingsItem: NavigateQuickPickItem = {
+      label: `$(gear) ${l10n.t('Go to Quicky settings')}`,
+      detail: l10n.t('Open settings.json where Quicky settings are stored'),
+      quickyNavigate: true,
+    }
+
+    const items: Array<DefinitionQuickPickItem | NavigateQuickPickItem> = [
+      ...definitionItems,
+      goToSettingsItem,
+    ]
 
     const picked = await vscWindow.showQuickPick(items, {
       placeHolder: l10n.t('Select the setting you want to update'),
     })
 
     if (!picked) {
+      return
+    }
+
+    if ('quickyNavigate' in picked) {
+      await this.revealQuickySettings()
       return
     }
 
@@ -369,6 +390,102 @@ export default class ExtensionManager implements Disposable {
     }
 
     await this.applyOptionSelection(definition, selection.option, inspect)
+  }
+
+  private async revealQuickySettings(): Promise<void> {
+    const candidates = this.buildSettingsCandidateUris()
+    let fallbackDocument: TextDocument | undefined
+
+    for (const uri of candidates) {
+      try {
+        const document = await vscWorkspace.openTextDocument(uri)
+        if (!fallbackDocument) {
+          fallbackDocument = document
+        }
+
+        const index = this.findQuickySettingIndex(document.getText())
+        if (index >= 0) {
+          await this.showDocumentAt(document, index)
+          return
+        }
+      } catch {
+        continue
+      }
+    }
+
+    if (fallbackDocument) {
+      await this.showDocumentAt(fallbackDocument, -1)
+      return
+    }
+
+    await vscCmds.executeCommand('workbench.action.openSettingsJson')
+  }
+
+  private findQuickySettingIndex(text: string): number {
+    const patterns = ['"quicky.settingDefinitions"', '"quicky"']
+    for (const pattern of patterns) {
+      const index = text.indexOf(pattern)
+      if (index >= 0) {
+        return index
+      }
+    }
+    return -1
+  }
+
+  private async showDocumentAt(document: TextDocument, index: number): Promise<void> {
+    const editor = await vscWindow.showTextDocument(document, { preview: false })
+    const position = index >= 0 ? document.positionAt(index) : new Position(0, 0)
+    const range = new Range(position, position)
+    editor.selection = new Selection(range.start, range.end)
+    editor.revealRange(range, TextEditorRevealType.AtTop)
+  }
+
+  private buildSettingsCandidateUris(): Uri[] {
+    const uris: Uri[] = []
+    const userUri = Uri.parse('vscode-userdata:/User/settings.json')
+    const workspaceFile = vscWorkspace.workspaceFile
+    const folderUris = (vscWorkspace.workspaceFolders ?? []).map((folder) =>
+      Uri.joinPath(folder.uri, '.vscode/settings.json'),
+    )
+
+    const configuration = vscWorkspace.getConfiguration(CONFIG_SECTION)
+    const inspect = configuration.inspect<unknown>(CONFIG_SETTING_DEFINITIONS)
+
+    if (inspect) {
+      if (
+        inspect.workspaceFolderValue !== undefined ||
+        inspect.workspaceFolderLanguageValue !== undefined
+      ) {
+        uris.push(...folderUris)
+      }
+
+      if (inspect.workspaceValue !== undefined || inspect.workspaceLanguageValue !== undefined) {
+        if (workspaceFile) {
+          uris.push(workspaceFile)
+        }
+        uris.push(...folderUris)
+      }
+
+      if (inspect.globalValue !== undefined || inspect.globalLanguageValue !== undefined) {
+        uris.push(userUri)
+      }
+    }
+
+    if (workspaceFile) {
+      uris.push(workspaceFile)
+    }
+    uris.push(...folderUris)
+    uris.push(userUri)
+
+    const unique = new Map<string, Uri>()
+    for (const uri of uris) {
+      const key = uri.toString()
+      if (!unique.has(key)) {
+        unique.set(key, uri)
+      }
+    }
+
+    return Array.from(unique.values())
   }
   // #endregion UI
   // #endregion Methods

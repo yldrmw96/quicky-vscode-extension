@@ -18,5 +18,7 @@
   "true": "true",
   "false": "false",
   "null": "null",
+  "Go to Quicky settings": "Go to Quicky settings",
+  "Open settings.json where Quicky settings are stored": "Open settings.json where Quicky settings are stored",
   "{0}: {1}": "{0}: {1}"
 }
