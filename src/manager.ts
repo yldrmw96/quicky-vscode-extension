@@ -3,14 +3,11 @@ import {
   ConfigurationTarget,
   Disposable,
   ExtensionContext,
-  TextDocument,
   TextEditorRevealType,
-  Uri,
   l10n,
   commands as vscCmds,
   window as vscWindow,
   workspace as vscWorkspace,
-  Position,
   Range,
   Selection,
   WorkspaceConfiguration,
@@ -50,85 +47,56 @@ import {
 } from '@util/helper'
 
 /**
- * ExtensionManager sınıfı, VSCode uzantısının ana yönetici sınıfıdır.
  * Uzantının temel işlevlerini yönetir ve VSCode'un yapılandırma değişikliklerini izler.
- * @implements {Disposable} Olay dinleme veya bir zamanlayıcı gibi kaynakları serbest bırakabilen bir türü temsil eder.
- * @remarks VSCode API'si `ExtensionContext.subscriptions.push()` içinde yalnızca `Disposable` interface/protocol'üne uygun bir tür kabul ettiği için ve uzantı devre dışı bırakıldığında `dispose()` çağrısının otomatik tetiklenmesi gerektiğinden bu arayüz uygulanır.
  */
 export default class ExtensionManager implements Disposable {
-  // #region Properties
-
-  /**
-   * Ayar tanımları.
-   */
   private settings: SettingDefinition[] = []
 
-  /**
-   * Ayar tanımlarının `ID`leri.
-   */
   private configurationKeys: Set<string> = new Set<string>()
 
-  /**
-   * Ayar tanımlarının yeniden yüklenmesi için Promise.
-   */
   private reloadPromise: Promise<void> | undefined
 
-  /**
-   * Ayar tanımlarının yeniden yüklenip yüklenmeme kararını kontrol eder.
-   */
   private needsReload = true
 
-  /**
-   * ExtensionManager'ın serbest bırakılıp bırakılmadığını kontrol eder.
-   */
   private disposed = false
 
-  /**
-   * Çıktı kanalı.
-   */
   private readonly outputChannel = vscWindow.createOutputChannel(EXTENSION_NAME)
-  // #region CommandIDs
 
-  /**
-   * Konfigürasyon anahtarı: `quicky.showSettingsMenu`
-   */
-  public static SHOW_SETTINGS_MENU_COMMAND_ID = makeCommandId('showSettingsMenu')
-  // #endregion CommandIDs
-  // #endregion
+  public static SHOW_QUICKY_PICKER_COMMAND_ID = makeCommandId('showSettingsMenu')
 
-  // #region Lifecycle
   constructor(private readonly extensionContext: ExtensionContext) {
     this.extensionContext.subscriptions.push(this.outputChannel)
   }
 
   async init(): Promise<void> {
     await this.initializeDefaults()
-    await this.reload(true)
+    await this.reload()
 
     const commandDisposable = vscCmds.registerCommand(
-      ExtensionManager.SHOW_SETTINGS_MENU_COMMAND_ID,
+      ExtensionManager.SHOW_QUICKY_PICKER_COMMAND_ID,
       async () => {
-        await this.reload(false)
+        await this.reloadIfNeeded()
         if (this.settings.length === 0) {
           void vscWindow.showInformationMessage(l10n.t('No settings available to display.'))
           return
         }
-        await this.presentPicker()
+        await void this.presentPicker()
       },
     )
 
     this.extensionContext.subscriptions.push(commandDisposable)
-    await this.updateContext()
+    await this.update()
   }
-
-  dispose(): void {
+  /**
+   * @implements {Disposable} Olay dinleme veya bir zamanlayıcı gibi kaynakları serbest bırakabilen bir türü temsil eder.
+   * @remarks VS Code API'si `ExtensionContext.subscriptions.push()` içinde yalnızca `Disposable` interface/protocol'üne uygun bir tür kabul ettiği için ve uzantı devre dışı bırakıldığında `dispose()` çağrısının otomatik tetiklenmesi gerektiğinden bu arayüz uygulanır.
+   */
+  dispose(): any {
     if (this.disposed) return
     this.disposed = true
   }
-  // #endregion Lifecycle
 
   // #region Methods
-
   /**
    * Yapılandırmadaki değişikliği tanımlayan eventi ele alır.
    * @param event Yapılandırmadaki değişikliği tanımlayan event.
@@ -136,25 +104,23 @@ export default class ExtensionManager implements Disposable {
   public async configurationDidChange(event: ConfigurationChangeEvent): Promise<void> {
     if (event.affectsConfiguration(CONFIGURATION_NAME)) {
       this.needsReload = true
-      await this.reload(true)
-      await this.updateContext()
+      await this.reload()
+      await this.update()
       return
     }
 
-    if (this.configurationKeys.size === 0) {
-      return
-    }
+    if (this.configurationKeys.size === 0) return
 
     for (const id of this.configurationKeys) {
       if (event.affectsConfiguration(id)) {
-        await this.updateContext()
+        await this.update()
         break
       }
     }
   }
 
-  public async updateContext(): Promise<void> {
-    await this.reload(false)
+  public async update(): Promise<void> {
+    await this.reloadIfNeeded()
 
     const configuration = vscWorkspace.getConfiguration()
     const promises: Promise<void>[] = []
@@ -176,22 +142,23 @@ export default class ExtensionManager implements Disposable {
     await Promise.all(promises)
   }
 
-  private async reload(force: boolean): Promise<void> {
-    if (!force && !this.needsReload) {
-      return
-    }
-
-    if (this.reloadPromise) {
-      await this.reloadPromise
-      return
-    }
-
+  private async reload(): Promise<void> {
     this.reloadPromise = this.reloadNow()
     try {
       await this.reloadPromise
     } finally {
       this.reloadPromise = undefined
     }
+  }
+
+  private async reloadIfNeeded(): Promise<void> {
+    if (!this.needsReload) return
+
+    if (this.reloadPromise) {
+      await this.reloadPromise
+      return
+    }
+    await this.reload()
   }
 
   private async reloadNow(): Promise<void> {
@@ -268,7 +235,7 @@ export default class ExtensionManager implements Disposable {
     const target = resolveUpdateTarget(definition.id, resolvedInspect)
 
     await configuration.update(definition.id, valueToWrite, target)
-    await this.updateContext()
+    await this.update()
 
     void vscWindow.showInformationMessage(l10n.t('{0}: {1}', definition.label, option.label))
   }
@@ -339,12 +306,6 @@ export default class ExtensionManager implements Disposable {
       label: `${l10n.t('Go to Quicky settings')}`,
       description: l10n.t('Open configuration file'),
       quickyNavigate: true,
-      buttons: [
-        {
-          iconPath: new ThemeIcon('arrow-right'),
-          tooltip: l10n.t('Go to Quicky settings'),
-        },
-      ],
     }
     const separatorItem: QuickPickItem = {
       label: 'Jump',
@@ -361,7 +322,7 @@ export default class ExtensionManager implements Disposable {
       placeHolder: l10n.t('Select the setting you want to update'),
     })
 
-    if (!picked) {
+    if (!picked || ('kind' in picked && picked.kind === QuickPickItemKind.Separator)) {
       return
     }
 
@@ -370,7 +331,10 @@ export default class ExtensionManager implements Disposable {
       return
     }
 
-    await this.presentOptionPicker(picked.definition)
+    if ('definition' in picked) {
+      await this.presentOptionPicker(picked.definition)
+      return
+    }
   }
 
   private async presentOptionPicker(definition: SettingDefinition): Promise<void> {
@@ -406,104 +370,9 @@ export default class ExtensionManager implements Disposable {
     await this.applyOptionSelection(definition, selection.option, inspect)
   }
 
-  private async revealQuickySettings(): Promise<void> {
-    const candidates = this.buildSettingsCandidateUris()
-    let fallbackDocument: TextDocument | undefined
-
-    for (const uri of candidates) {
-      try {
-        const document = await vscWorkspace.openTextDocument(uri)
-        if (!fallbackDocument) {
-          fallbackDocument = document
-        }
-
-        const index = this.findQuickySettingIndex(document.getText())
-        if (index >= 0) {
-          await this.showDocumentAt(document, index)
-          return
-        }
-      } catch {
-        continue
-      }
-    }
-
-    if (fallbackDocument) {
-      await this.showDocumentAt(fallbackDocument, -1)
-      return
-    }
-
-    await vscCmds.executeCommand('workbench.action.openSettingsJson')
-  }
-
-  private findQuickySettingIndex(text: string): number {
-    const patterns = ['"quicky.settingDefinitions"', '"quicky"']
-    for (const pattern of patterns) {
-      const index = text.indexOf(pattern)
-      if (index >= 0) {
-        return index
-      }
-    }
-    return -1
-  }
-
-  private async showDocumentAt(document: TextDocument, index: number): Promise<void> {
-    const editor = await vscWindow.showTextDocument(document, { preview: false })
-    const position = index >= 0 ? document.positionAt(index) : new Position(0, 0)
-    const range = new Range(position, position)
-    editor.selection = new Selection(range.start, range.end)
-    editor.revealRange(range, TextEditorRevealType.AtTop)
-  }
-
-  private buildSettingsCandidateUris(): Uri[] {
-    const uris: Uri[] = []
-    const userUri = Uri.parse('vscode-userdata:/User/settings.json')
-    const workspaceFile = vscWorkspace.workspaceFile
-    const folderUris = (vscWorkspace.workspaceFolders ?? []).map((folder) =>
-      Uri.joinPath(folder.uri, '.vscode/settings.json'),
-    )
-
-    const configuration = vscWorkspace.getConfiguration(CONFIG_SECTION)
-    const inspect = configuration.inspect<unknown>(CONFIG_SETTING_DEFINITIONS)
-
-    if (inspect) {
-      if (
-        inspect.workspaceFolderValue !== undefined ||
-        inspect.workspaceFolderLanguageValue !== undefined
-      ) {
-        uris.push(...folderUris)
-      }
-
-      if (inspect.workspaceValue !== undefined || inspect.workspaceLanguageValue !== undefined) {
-        if (workspaceFile) {
-          uris.push(workspaceFile)
-        }
-        uris.push(...folderUris)
-      }
-
-      if (inspect.globalValue !== undefined || inspect.globalLanguageValue !== undefined) {
-        uris.push(userUri)
-      }
-    }
-
-    if (workspaceFile) {
-      uris.push(workspaceFile)
-    }
-    uris.push(...folderUris)
-    uris.push(userUri)
-
-    const unique = new Map<string, Uri>()
-    for (const uri of uris) {
-      const key = uri.toString()
-      if (!unique.has(key)) {
-        unique.set(key, uri)
-      }
-    }
-
-    return Array.from(unique.values())
-  }
   // #endregion UI
   // #endregion Methods
-  // Unminify and fix the code
+
   async revealDefinitionsInSettingsFile(): Promise<void> {
     await vscCmds.executeCommand('workbench.action.openSettingsJson')
     const editor = vscWindow.activeTextEditor
@@ -523,25 +392,4 @@ export default class ExtensionManager implements Disposable {
       ),
     )
   }
-  // await o.commands.executeCommand('workbench.action.openSettingsJson')
-  // let t = o.window.activeTextEditor
-  // if (!t) return
-  // let n = t.document,
-  //   i = b,
-  //   s = n.getText(),
-  //   r = s.indexOf(i)
-  // if (r === -1) {
-  //   let f = n.positionAt(s.length)
-  //   t.selection = new o.Selection(f, f)
-  //   let c = n.lineAt(Math.max(f.line - 1, 0)).range
-  //   ;(t.revealRange(c),
-  //     o.window.showInformationMessage(
-  //       o.l10n.t('Add `{0}` to the opened settings file to configure Quicky.', i),
-  //     ))
-  //   return
-  // }
-  // let a = n.positionAt(r)
-  // t.selection = new o.Selection(a, a)
-  // let u = n.lineAt(a.line).range
-  // t.revealRange(u)
 }

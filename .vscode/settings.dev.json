@@ -5,7 +5,7 @@
     "out": false,
     ".gitignore": false,
     ".prettier*": true,
-    ".vscodeignore": true,
+    ".vscodeignore": false,
     "LICENSE": true
   },
   "search.exclude": {

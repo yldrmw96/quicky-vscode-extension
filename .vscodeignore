@@ -20,6 +20,9 @@ node_modules/**
 
 # Include only the files required for the published extension
 !package.json
+!package.nls.json
+!package.nls.tr.json
+!package.nls.ru.json
 !README.md
 !LICENSE
 !LICENSE.txt

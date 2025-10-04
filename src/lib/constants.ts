@@ -1,7 +1,7 @@
 import { l10n } from 'vscode'
 
 import RawSettingDefinition from '@type/raw-setting-definition'
-import QuickyConfigurationItemSchema from '@/type/setting-schema'
+import QuickyConfigurationItem from '@/type/setting-schema'
 
 export const EXTENSION_NAME: string = 'Quicky'
 
@@ -46,7 +46,7 @@ export const RAW_BUILTIN_DEFINITIONS: RawSettingDefinition[] = [
   },
 ]
 
-export const defaultSettingsSchema: QuickyConfigurationItemSchema[] = [
+export const defaultSettingsSchema: QuickyConfigurationItem[] = [
   {
     key: 'typescript.referencesCodeLens.enabled',
     label: l10n.t('TypeScript Reference CodeLens'),

@@ -1,7 +1,7 @@
 {
-  "extension.displayName": "VSCode Quicky - быстрый менеджер настроек",
+  "extension.displayName": "VS Code Quicky \u2013 быстрый менеджер настроек",
   "extension.description": "Включайте и отключайте предпочтения и любые настройки VS Code прямо с панели заголовка редактора. Quicky помогает управлять настройками и многим другим.",
-  "configuration.title": "VSCode Quicky",
+  "configuration.title": "VS Code Quicky",
   "configuration.settingDefinitions.markdownDescription": "Определяет набор настроек, отображаемых в динамическом меню. Каждый элемент описывает ключ настройки VS Code и доступные варианты.",
   "configuration.settingDefinitions.items.id.description": "Полный ключ настраиваемого параметра.",
   "configuration.settingDefinitions.items.label.description": "Заголовок, показываемый в меню (если не указан, используется идентификатор).",

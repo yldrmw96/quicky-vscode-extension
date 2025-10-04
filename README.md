@@ -1,41 +1,28 @@
-# VSCode Quicky
+# VS Code Quicky
 
-VSCode Quicky is a lightweight and fast Visual Studio Code extension that lets you toggle CodeLens references and any other setting you add to the menu from the editor title bar with a single click. While you manage reference CodeLens rows in JavaScript and TypeScript projects, you can also surface your own custom settings alongside them.
+VS Code Quicky is a lightweight and fast Visual Studio Code extension that lets you toggle any setting you add to the menu from the editor title bar with a single click.
 
-## Key Features
+![VS Code](https://img.shields.io/badge/VSCode-Extension-blue?logo=visualstudiocode)
+![License](https://img.shields.io/github/license/sourcebound/vscode-quicky)
+[![Issues](https://img.shields.io/github/issues/sourcebound/vscode-quicky)](https://github.com/sourcebound/vscode-quicky/issues)
 
-- Toggle `typescript.referencesCodeLens.enabled` and `javascript.referencesCodeLens.enabled` with one click.
+## Features
+
 - Add any VS Code setting to the dynamic menu together with its custom options.
-- Persist updates in the correct scope (workspace, folder, user) based on the active file or workspace.
-- Track the history of your selections through the built-in output channel.
-
-## Installation
-
-### VS Code Marketplace
-
-Once the extension is published you can search for "VSCode Quicky" on the Marketplace and click **Install**.
-
-### Manual Installation
-
-```bash
-npm install
-npm run compile
-```
-
-Then open the project folder in VS Code and run the **Launch Extension** target from the **Run and Debug** panel.
 
 ## Quick Start
 
 1. Open any file and click the Quicky icon in the top-right corner of the editor tab.
-2. From the **Quicky Settings** menu choose the **Manage Settings** command.
+2. From the **Quicky** menu choose the **Go to Quicky settings** command.
 3. Pick the setting you want to update from the first list and select the value to apply from the second list.
 4. Your choice takes effect immediately, is saved with the appropriate scope, and remains available from the command palette.
 
 ## Dynamic Setting Definitions
 
-You can add as many definitions as you like through the `quicky.settingDefinitions` setting. When the extension launches for the first time it writes a sample entry to the workspace settings file if the list is empty.
+You can define your own settings using the `quicky.settingDefinitions` key in `settings.json`.
 
-Sample content (`.vscode/settings.json`):
+Here’s a sample:
+
 
 ```json
 [
@@ -57,12 +44,6 @@ Sample content (`.vscode/settings.json`):
 - `defaultOptionValue`: The value to use when a setting definition has not been saved yet (optional).
 
 You can add multiple definitions; the latest entry with the same `id` overrides the previous one.
-
-## Tips
-
-- Remove entries from `quicky.settingDefinitions` if you do not want them to appear in the menu.
-- Trigger the command from the keyboard by searching for `Quicky: Manage Settings` in the command palette.
-- Prefer the user scope for combinations you do not plan to share with the workspace.
 
 ## Contributing
 
