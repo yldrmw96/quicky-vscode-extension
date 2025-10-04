@@ -6,7 +6,7 @@
   "[{0}] Setting definition is invalid (id: {1}).": "[{0}] Ayar tanımı geçersiz (id: {1}).",
   "[{0}] Failed to save default definitions to user settings: {1}": "[{0}] Varsayılan tanımlar kullanıcı ayarlarına kaydedilemedi: {1}",
   "[{0}] Default definitions added to user settings.": "[{0}] Varsayılan tanımlar kullanıcı ayarlarına eklendi.",
-  "Active: {0}": "Etkin: {0}",
+  "{0} (Active)": "{0} (Etkin)",
   "Selected value does not match any defined option": "Seçilen değer tanımlı seçeneklerle eşleşmiyor",
   "{0}: {1}": "{0}: {1}",
   "Share button visibility": "Paylaş düğmesi görünürlüğü",
@@ -20,5 +20,6 @@
   "false": "false",
   "null": "null",
   "Go to Quicky settings": "Quicky ayarlarına git",
-  "Open settings.json where Quicky settings are stored": "Quicky ayarlarının bulunduğu settings.json dosyasını aç"
+  "Open settings.json where Quicky settings are stored": "Quicky ayarlarının bulunduğu settings.json dosyasını aç",
+  "Jump...": "Git..."
 }

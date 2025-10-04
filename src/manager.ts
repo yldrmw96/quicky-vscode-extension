@@ -27,7 +27,7 @@ import {
   NavigateQuickPickItem,
   OptionQuickPickItem,
 } from '@type/pick-item'
-import { DEFAULT_CONFIG_DEFINITIONS, RAW_BUILTIN_DEFINITIONS } from '@lib/constants'
+import { DEFAULT_CONFIG_DEFINITIONS } from '@lib/constants'
 import {
   CONFIG_SECTION,
   CONFIG_SETTING_DEFINITIONS,
@@ -165,7 +165,7 @@ export default class ExtensionManager implements Disposable {
     this.needsReload = false
 
     const definitionsMap = new Map<string, SettingDefinition>()
-    for (const rawDefinition of RAW_BUILTIN_DEFINITIONS) {
+    for (const rawDefinition of DEFAULT_CONFIG_DEFINITIONS) {
       const normalized = normalizeDefinition(rawDefinition, 'builtin')
       if (normalized) {
         definitionsMap.set(normalized.id, normalized)
@@ -292,8 +292,9 @@ export default class ExtensionManager implements Disposable {
       const option = this.optionMatching(definition, currentValue, inspect)
       return {
         label: definition.label,
-        description: option ? l10n.t('Active: {0}', option.label) : undefined,
-        detail: option ? undefined : l10n.t('Selected value does not match any defined option'),
+        description: option
+          ? option.label
+          : l10n.t('Selected value does not match any defined option'),
         definition,
       }
     })
@@ -303,12 +304,11 @@ export default class ExtensionManager implements Disposable {
     }
 
     const goToSettingsItem: NavigateQuickPickItem = {
-      label: `${l10n.t('Go to Quicky settings')}`,
-      description: l10n.t('Open configuration file'),
+      label: l10n.t('Open configuration file'),
       quickyNavigate: true,
     }
     const separatorItem: QuickPickItem = {
-      label: 'Jump',
+      label: l10n.t('Jump...'),
       kind: QuickPickItemKind.Separator,
     }
 
@@ -336,7 +336,9 @@ export default class ExtensionManager implements Disposable {
       return
     }
   }
-
+  private getCheckboxIcon(isCurrent: boolean): ThemeIcon | undefined {
+    return isCurrent ? new ThemeIcon('chevron-right') : undefined
+  }
   private async presentOptionPicker(definition: SettingDefinition): Promise<void> {
     const configuration = vscWorkspace.getConfiguration()
     const inspect = configuration.inspect<unknown>(definition.id)
@@ -347,9 +349,8 @@ export default class ExtensionManager implements Disposable {
       const isCurrent = areValuesEquivalent(currentValue, optionValue)
       return {
         label: option.label,
-        description: option.description,
+        iconPath: this.getCheckboxIcon(isCurrent),
         picked: isCurrent,
-        detail: isCurrent ? l10n.t('Currently selected') : undefined,
         option,
       }
     })

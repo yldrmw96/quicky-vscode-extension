@@ -6,7 +6,7 @@
   "[{0}] Setting definition is invalid (id: {1}).": "[{0}] Setting definition is invalid (id: {1}).",
   "[{0}] Failed to save default definitions to user settings: {1}": "[{0}] Failed to save default definitions to user settings: {1}",
   "[{0}] Default definitions added to user settings.": "[{0}] Default definitions added to user settings.",
-  "Active: {0}": "Active: {0}",
+  "{0} (Active)": "{0} (Active)",
   "Selected value does not match any defined option": "Selected value does not match any defined option",
   "Share button visibility": "Share button visibility",
   "Visible": "Visible",
@@ -20,5 +20,6 @@
   "null": "null",
   "Go to Quicky settings": "Go to Quicky settings",
   "Open settings.json where Quicky settings are stored": "Open settings.json where Quicky settings are stored",
-  "{0}: {1}": "{0}: {1}"
+  "{0}: {1}": "{0}: {1}",
+  "Jump...": "Jump..."
 }

@@ -15,20 +15,8 @@ export const CONFIGURATION_NAME: string = `${CONFIG_SECTION}.${CONFIG_SETTING_DE
 
 export const DEFAULT_CONFIG_DEFINITIONS: RawSettingDefinition[] = [
   {
-    id: 'workbench.experimental.share.enabled',
-    label: l10n.t('Share button visibility'),
-    options: [
-      { value: true, label: l10n.t('Visible') },
-      { value: false, label: l10n.t('Hidden') },
-    ],
-    defaultOptionValue: true,
-  },
-]
-
-export const RAW_BUILTIN_DEFINITIONS: RawSettingDefinition[] = [
-  {
     id: 'typescript.referencesCodeLens.enabled',
-    label: l10n.t('TypeScript Reference CodeLens'),
+    label: 'Codelens (TypeScript)',
     options: [
       { value: true, label: l10n.t('On') },
       { value: false, label: l10n.t('Off') },
@@ -37,12 +25,24 @@ export const RAW_BUILTIN_DEFINITIONS: RawSettingDefinition[] = [
   },
   {
     id: 'javascript.referencesCodeLens.enabled',
-    label: l10n.t('JavaScript Reference CodeLens'),
+    label: 'Codelens (JavaScript)',
     options: [
       { value: true, label: l10n.t('On') },
       { value: false, label: l10n.t('Off') },
     ],
     defaultOptionValue: true,
+  },
+  {
+    id: 'window.zoomLevel',
+    label: 'zoomLevel',
+    options: [
+      { value: 0.9, label: l10n.t('100%') },
+      { value: 1.0, label: l10n.t('125%') },
+      { value: 1.1, label: l10n.t('150%') },
+      { value: 1.2, label: l10n.t('175%') },
+      { value: 4, label: l10n.t('200%') },
+    ],
+    defaultOptionValue: 0.9,
   },
 ]
 
