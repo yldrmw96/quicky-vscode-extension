@@ -1,6 +1,6 @@
 {
-  "extension.displayName": "VS Code Quicky \u2013 Hızlı Tercih/Ayar Yönetimi",
-  "extension.description": "Düzenleyici başlık çubuğundan tercihleri ve herhangi bir VS Code ayarını hızlıca aç/kapat. Quicky tercihleri, ayarları ve daha fazlasını yönetir.",
+  "extension.displayName": "VS Code Quicky \u2013 Hızlı Ayar Yönetimi",
+  "extension.description": "uicky tercihleri, ayarları ve daha fazlasını yönetir.",
   "configuration.title": "VS Code Quicky",
   "configuration.settingDefinitions.markdownDescription": "Dinamik menüde görünen ayar tanımlarını belirtir. Her giriş, VS Code ayar anahtarını ve seçilebilir seçenekleri açıklar.",
   "configuration.settingDefinitions.items.id.description": "Güncellenecek ayarın tam anahtarı.",

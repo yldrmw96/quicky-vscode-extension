@@ -1,6 +1,6 @@
 {
-  "extension.displayName": "VS Code Quicky \u2013 Quick Preferences/Customization Managing",
-  "extension.description": "Toggle preferences even any VS Code setting on/off from the editor title bar. Quicky manages preferences, settings and more.",
+  "extension.displayName": "VS Code Quicky \u2013 Quick Preferences Managing",
+  "extension.description": "Quicky manages preferences, settings and more.",
   "configuration.title": "VS Code Quicky",
   "configuration.settingDefinitions.markdownDescription": "Specifies the setting definitions that appear in the dynamic menu. Each entry describes the VS Code setting key and its selectable options.",
   "configuration.settingDefinitions.items.id.description": "Full key of the setting that will be updated.",
