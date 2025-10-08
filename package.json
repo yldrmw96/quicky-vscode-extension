@@ -2,7 +2,7 @@
   "name": "vscode-quicky",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.8.69",
+  "version": "1.8.70",
   "publisher": "sourcebound",
   "author": "Sourcebound",
   "icon": "res/logo.png",

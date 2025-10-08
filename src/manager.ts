@@ -14,7 +14,6 @@ import {
   QuickPickItem,
   QuickPickItemKind,
   ThemeIcon,
-  OutputChannel,
 } from 'vscode'
 
 import ValueType from '@type/option-value'
@@ -42,6 +41,7 @@ import {
   normalizeDefinition,
   normalizeOptionValue,
 } from '@/lib/utils'
+import NotificationCenter from './notification-center'
 
 // Uzantının temel işlevlerini yönetir ve VSCode'un yapılandırma değişikliklerini izler.
 export default class ExtensionManager implements Disposable {
@@ -56,15 +56,11 @@ export default class ExtensionManager implements Disposable {
   // Promise for reload. We need to store it because we want to wait for the reload to complete before updating the context values.
   private reloadPromise: Promise<void> | undefined
 
-  private readonly outputChannel: OutputChannel
-
   constructor(private readonly extensionContext: ExtensionContext) {
     this.settings = []
     this.keysToObserve = new Set<string>()
     this.needsReload = true
     this.disposed = false
-    this.outputChannel = window.createOutputChannel(EXTENSION_NAME)
-    this.extensionContext.subscriptions.push(this.outputChannel)
   }
 
   public async init(): Promise<void> {
@@ -111,6 +107,7 @@ export default class ExtensionManager implements Disposable {
    * VS Code API'si `ExtensionContext.subscriptions.push()` içinde yalnızca `Disposable` interface/protocol'üne uygun bir tür kabul ettiği için ve uzantı devre dışı bırakıldığında `dispose()` çağrısının otomatik tetiklenmesi gerektiğinden bu arayüz uygulanır.
    */
   dispose(): any {
+    NotificationCenter.shared.message(`${this.disposed}`)
     if (this.disposed) return
     this.disposed = true
   }
@@ -150,7 +147,7 @@ export default class ExtensionManager implements Disposable {
     for (const definition of this.settings) {
       const inspect = configuration.inspect<unknown>(definition.id)
       const currentValue = this.currentValueFor(definition, configuration, inspect)
-      this.outputChannel.appendLine(
+      NotificationCenter.shared.message(
         l10n.t(
           '[{0}] Updating context value for {1} ({2}): {3}',
           EXTENSION_NAME,
@@ -159,13 +156,23 @@ export default class ExtensionManager implements Disposable {
           currentValue as string,
         ),
       )
-      promises.push(this.setContextValue(definition.contextKey, currentValue))
+      promises.push(
+        (async () => {
+          await vsCodeCommands.executeCommand('setContext', definition.contextKey, currentValue)
+        })(),
+      )
 
       for (const option of definition.options) {
         const optionValue = this.coerceOptionValue(option.rawValue, inspect)
         const matches = areValuesEquivalent(currentValue, optionValue)
         promises.push(
-          this.setContextValue(definition.contextKey + '.is.' + option.contextValueKey, matches),
+          (async () => {
+            await vsCodeCommands.executeCommand(
+              'setContext',
+              definition.contextKey + '.is.' + option.contextValueKey,
+              matches,
+            )
+          })(),
         )
       }
     }
@@ -217,7 +224,7 @@ export default class ExtensionManager implements Disposable {
           typeof rawDefinition === 'object' && rawDefinition && 'id' in rawDefinition
             ? (rawDefinition as RawSettingDefinition).id
             : undefined
-        this.outputChannel.appendLine(
+        NotificationCenter.shared.message(
           l10n.t('[{0}] Setting definition is invalid (id: {1}).', EXTENSION_NAME, id as string),
         )
       }
@@ -235,7 +242,7 @@ export default class ExtensionManager implements Disposable {
     initialValues: RawSettingDefinition[]
   }): Promise<void> {
     const configuration = vscWorkspace.getConfiguration(EXTENSION_ID)
-    this.outputChannel.appendLine(
+    NotificationCenter.shared.message(
       l10n.t('[{0}] Saving default definitions to user settings.', configuration),
     )
     try {
@@ -243,7 +250,7 @@ export default class ExtensionManager implements Disposable {
       this.needsReload = true
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      this.outputChannel.appendLine(
+      NotificationCenter.shared.message(
         l10n.t(
           '[{0}] Failed to save default definitions to user settings: {1}',
           EXTENSION_NAME,
