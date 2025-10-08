@@ -1,15 +1,15 @@
 {
-  "extension.displayName": "VS Code Quicky \u2013 Hızlı Ayar Yönetimi",
-  "extension.description": "uicky tercihleri, ayarları ve daha fazlasını yönetir.",
-  "configuration.title": "VS Code Quicky",
-  "configuration.settingDefinitions.markdownDescription": "Dinamik menüde görünen ayar tanımlarını belirtir. Her giriş, VS Code ayar anahtarını ve seçilebilir seçenekleri açıklar.",
-  "configuration.settingDefinitions.items.id.description": "Güncellenecek ayarın tam anahtarı.",
-  "configuration.settingDefinitions.items.label.description": "Menüde gösterilecek başlık (boş bırakılırsa kimliğe geri döner).",
-  "configuration.settingDefinitions.items.options.description": "Seçilebilecek değerlerin listesi.",
-  "configuration.settingDefinitions.items.options.value.description": "Ayara yazılacak değer.",
-  "configuration.settingDefinitions.items.options.label.description": "Kullanıcıya gösterilecek seçenek etiketi.",
-  "configuration.settingDefinitions.items.options.descriptionField.description": "Seçenek için kısa açıklama.",
-  "configuration.settingDefinitions.defaultOptionValue.description": "Ayar tanımlanmadığında kullanılacak varsayılan değer.",
+  "extension.displayName": "VSCode Quicky \u2013 Hızlı Ayar Yönetimi",
+  "extension.description": "Düzenleyici başlık çubuğundan tercihleri ve herhangi bir VSCode ayarını hızlıca aç/kapat. Quicky tercihleri, ayarları ve daha fazlasını yönetir.",
+  "configuration.title": "VSCode Quicky",
+  "configuration.settings.markdownDescription": "Dinamik menüde görünen ayar tanımlarını belirtir. Her giriş, VSCode ayar anahtarını ve seçilebilir seçenekleri açıklar.",
+  "configuration.settings.items.id.description": "Güncellenecek ayarın tam anahtarı.",
+  "configuration.settings.items.label.description": "Menüde gösterilecek başlık (boş bırakılırsa kimliğe geri döner).",
+  "configuration.settings.items.options.description": "Seçilebilecek değerlerin listesi.",
+  "configuration.settings.items.options.value.description": "Ayara yazılacak değer.",
+  "configuration.settings.items.options.label.description": "Kullanıcıya gösterilecek seçenek etiketi.",
+  "configuration.settings.items.options.descriptionField.description": "Seçenek için kısa açıklama.",
+  "configuration.settings.defaultOptionValue.description": "Ayar tanımlanmadığında kullanılacak varsayılan değer.",
   "menus.dynamicSettings.label": "Quicky Ayarları",
-  "commands.showSettingsMenu.title": "Ayarları Yönet"
+  "commands.showPicker.title": "Ayarları Yönet"
 }

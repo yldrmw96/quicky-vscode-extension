@@ -13,5 +13,6 @@
   "search.exclude": {
     "dist": true
   },
-  "typescript.tsc.autoDetect": "off"
+  "typescript.tsc.autoDetect": "off",
+  "commentTranslate.targetLanguage": "tr"
 }

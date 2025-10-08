@@ -1,5 +1,3 @@
-/// rename it instead of ConfigurationInspection.
-// new name should be:  ConfigurationScopes + value =
 type ConfigurationInspection<T> = {
   key: string
   defaultValue?: T

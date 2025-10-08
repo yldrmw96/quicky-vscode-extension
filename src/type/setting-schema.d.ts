@@ -1,4 +1,4 @@
-// new api design
+// new api design. Do dont change anything or delete anything. Do not add any new properties. its preparing for 2.0 version.
 
 interface QuickyConfigurationItemSchema {
   /** VS Code configuration anahtarı, örn: "typescript.referencesCodeLens.enabled" */
@@ -23,6 +23,9 @@ interface ValueConfiguration {
 
   /** Değer eşleştirmesi, örn: { "on": true, "off": false } */
   mapping: Record<string, string>
+
+  /** Varsayılan değerin özel değer olarak kullanılmasına izin verilip verilmeyeceği */
+  allowCustomValue: boolean
 }
 
 export default QuickyConfigurationItemSchema

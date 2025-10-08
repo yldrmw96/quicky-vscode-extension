@@ -2,7 +2,7 @@
   "name": "vscode-quicky",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.8.62",
+  "version": "1.8.69",
   "publisher": "sourcebound",
   "author": "Sourcebound",
   "icon": "res/logo.png",
@@ -55,20 +55,20 @@
     "configuration": {
       "title": "%configuration.title%",
       "properties": {
-        "quicky.settingDefinitions": {
+        "quicky.settings": {
           "type": "array",
           "default": [],
-          "markdownDescription": "%configuration.settingDefinitions.markdownDescription%",
+          "markdownDescription": "%configuration.settings.markdownDescription%",
           "items": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
-                "description": "%configuration.settingDefinitions.items.id.description%"
+                "description": "%configuration.settings.items.id.description%"
               },
               "label": {
                 "type": "string",
-                "description": "%configuration.settingDefinitions.items.label.description%"
+                "description": "%configuration.settings.items.label.description%"
               },
               "options": {
                 "type": "array",
@@ -83,15 +83,15 @@
                         "boolean",
                         "null"
                       ],
-                      "description": "%configuration.settingDefinitions.items.options.value.description%"
+                      "description": "%configuration.settings.items.options.value.description%"
                     },
                     "label": {
                       "type": "string",
-                      "description": "%configuration.settingDefinitions.items.options.label.description%"
+                      "description": "%configuration.settings.items.options.label.description%"
                     },
                     "description": {
                       "type": "string",
-                      "description": "%configuration.settingDefinitions.items.options.descriptionField.description%"
+                      "description": "%configuration.settings.items.options.descriptionField.description%"
                     }
                   },
                   "required": [
@@ -99,7 +99,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "%configuration.settingDefinitions.items.options.description%"
+                "description": "%configuration.settings.items.options.description%"
               },
               "defaultOptionValue": {
                 "type": [
@@ -108,7 +108,7 @@
                   "boolean",
                   "null"
                 ],
-                "description": "%configuration.settingDefinitions.defaultOptionValue.description%"
+                "description": "%configuration.settings.defaultOptionValue.description%"
               }
             },
             "required": [
@@ -132,8 +132,8 @@
     ],
     "commands": [
       {
-        "command": "quicky.showSettingsMenu",
-        "title": "%commands.showSettingsMenu.title%",
+        "command": "quicky.showPicker",
+        "title": "%commands.showPicker.title%",
         "icon": {
           "light": "res/icon-light.svg",
           "dark": "res/icon-dark.svg"
@@ -149,7 +149,7 @@
       ],
       "quicky.dynamicSettingsSubmenu": [
         {
-          "command": "quicky.showSettingsMenu",
+          "command": "quicky.showPicker",
           "group": "1_manage"
         }
       ]
@@ -165,12 +165,9 @@
     "format:check": "prettier --check \"{src,*.{json,md}}\"",
     "lint": "node ./node_modules/eslint/bin/eslint.js --ext .ts src",
     "lint:fix": "node ./node_modules/eslint/bin/eslint.js --ext .ts src --fix",
-    "l10n:extract": "vscode-l10n-dev export --outDir l10n \"src/**/*.ts\"",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.ts",
-    "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch --config jest.config.ts"
+    "l10n:extract": "vscode-l10n-dev export --outDir l10n \"src/**/*.ts\""
   },
   "devDependencies": {
-    "vsce": "^2.15.0",
     "@jest/globals": "^30.1.2",
     "@types/jest": "^29.5.14",
     "@types/node": "^20.19.17",
@@ -190,9 +187,11 @@
     "ts-jest": "^29.4.3",
     "ts-node": "^10.9.2",
     "tslib": "^2.6.2",
-    "typescript": "^5.6.2"
+    "typescript": "^5.6.2",
+    "vsce": "^2.15.0"
   },
   "dependencies": {
-    "@vscode/l10n": "^0.0.18"
+    "@vscode/l10n": "^0.0.18",
+    "yn": "^5.1.0"
   }
 }

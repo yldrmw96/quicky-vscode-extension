@@ -1,4 +1,5 @@
-import { ExtensionContext, workspace as vscWorkspace } from 'vscode'
+import type { ExtensionContext } from 'vscode'
+import { workspace } from 'vscode'
 import ExtensionManager from './manager'
 
 /**
@@ -10,13 +11,13 @@ export async function activate(context: ExtensionContext): Promise<void> {
   const manager = new ExtensionManager(context)
   context.subscriptions.push(manager)
 
-  await manager.init()
+  await void manager.init()
 
   /**
    * @summary `onDidChangeConfiguration` komutunu kaydeder.
    * @description `onDidChangeConfiguration` komutu, konfigürasyon değiştiğinde çağrılır.
    */
-  const configurationListener = vscWorkspace.onDidChangeConfiguration(async (event) => {
+  const configurationListener = workspace.onDidChangeConfiguration(async (event) => {
     await manager.configurationDidChange(event)
   })
 

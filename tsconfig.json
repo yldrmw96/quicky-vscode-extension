@@ -13,10 +13,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@lib/*": ["./src/lib/*"],
-      "@type/*": ["./src/type/*"],
-      "@util/*": ["./src/util/*"],
-      "@model/*": ["./src/model/*"],
-      "@enumeration/*": ["./src/enumeration/*"]
+      "@type/*": ["./src/type/*"]
     }
   },
   "include": ["src"],

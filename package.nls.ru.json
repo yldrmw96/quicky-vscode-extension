@@ -1,15 +1,15 @@
 {
-  "extension.displayName": "VS Code Quicky \u2013 быстрый менеджер настроек",
-  "extension.description": "Quicky помогает управлять настройками и многим другим.",
-  "configuration.title": "VS Code Quicky",
-  "configuration.settingDefinitions.markdownDescription": "Определяет набор настроек, отображаемых в динамическом меню. Каждый элемент описывает ключ настройки VS Code и доступные варианты.",
-  "configuration.settingDefinitions.items.id.description": "Полный ключ настраиваемого параметра.",
-  "configuration.settingDefinitions.items.label.description": "Заголовок, показываемый в меню (если не указан, используется идентификатор).",
-  "configuration.settingDefinitions.items.options.description": "Список доступных значений.",
-  "configuration.settingDefinitions.items.options.value.description": "Значение, которое будет записано в настройку.",
-  "configuration.settingDefinitions.items.options.label.description": "Метка варианта, показываемая пользователю.",
-  "configuration.settingDefinitions.items.options.descriptionField.description": "Краткое описание варианта.",
-  "configuration.settingDefinitions.defaultOptionValue.description": "Значение по умолчанию, используемое, когда настройка не определена.",
+  "extension.displayName": "VSCode Quicky \u2013 быстрый менеджер настроек",
+  "extension.description": "Включайте и отключайте предпочтения и любые настройки VSCode прямо с панели заголовка редактора. Quicky помогает управлять настройками и многим другим.",
+  "configuration.title": "VSCode Quicky",
+  "configuration.settings.markdownDescription": "Определяет набор настроек, отображаемых в динамическом меню. Каждый элемент описывает ключ настройки VSCode и доступные варианты.",
+  "configuration.settings.items.id.description": "Полный ключ настраиваемого параметра.",
+  "configuration.settings.items.label.description": "Заголовок, показываемый в меню (если не указан, используется идентификатор).",
+  "configuration.settings.items.options.description": "Список доступных значений.",
+  "configuration.settings.items.options.value.description": "Значение, которое будет записано в настройку.",
+  "configuration.settings.items.options.label.description": "Метка варианта, показываемая пользователю.",
+  "configuration.settings.items.options.descriptionField.description": "Краткое описание варианта.",
+  "configuration.settings.defaultOptionValue.description": "Значение по умолчанию, используемое, когда настройка не определена.",
   "menus.dynamicSettings.label": "Настройки Quicky",
-  "commands.showSettingsMenu.title": "Управлять настройками"
+  "commands.showPicker.title": "Управлять настройками"
 }

@@ -1,15 +1,15 @@
 {
-  "extension.displayName": "VS Code Quicky \u2013 Quick Preferences Managing",
-  "extension.description": "Quicky manages preferences, settings and more.",
-  "configuration.title": "VS Code Quicky",
-  "configuration.settingDefinitions.markdownDescription": "Specifies the setting definitions that appear in the dynamic menu. Each entry describes the VS Code setting key and its selectable options.",
-  "configuration.settingDefinitions.items.id.description": "Full key of the setting that will be updated.",
-  "configuration.settingDefinitions.items.label.description": "Title shown in the menu (falls back to the id when omitted).",
-  "configuration.settingDefinitions.items.options.description": "List of selectable values.",
-  "configuration.settingDefinitions.items.options.value.description": "Value that will be written for the setting.",
-  "configuration.settingDefinitions.items.options.label.description": "Option label presented to the user.",
-  "configuration.settingDefinitions.items.options.descriptionField.description": "Short description of the option.",
-  "configuration.settingDefinitions.defaultOptionValue.description": "Default value used when the setting has not been defined.",
+  "extension.displayName": "VSCode Quicky \u2013 Quick Preferences/Customization Managing",
+  "extension.description": "Toggle preferences even any VSCode setting on/off from the editor title bar. Quicky manages preferences, settings and more.",
+  "configuration.title": "VSCode Quicky",
+  "configuration.settings.markdownDescription": "Specifies the setting definitions that appear in the dynamic menu. Each entry describes the VSCode setting key and its selectable options.",
+  "configuration.settings.items.id.description": "Full key of the setting that will be updated.",
+  "configuration.settings.items.label.description": "Title shown in the menu (falls back to the id when omitted).",
+  "configuration.settings.items.options.description": "List of selectable values.",
+  "configuration.settings.items.options.value.description": "Value that will be written for the setting.",
+  "configuration.settings.items.options.label.description": "Option label presented to the user.",
+  "configuration.settings.items.options.descriptionField.description": "Short description of the option.",
+  "configuration.settings.defaultOptionValue.description": "Default value used when the setting has not been defined.",
   "menus.dynamicSettings.label": "Quicky Settings",
-  "commands.showSettingsMenu.title": "Manage Settings"
+  "commands.showPicker.title": "Manage Settings"
 }

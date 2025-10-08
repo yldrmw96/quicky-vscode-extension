@@ -1,24 +1,19 @@
-import ValueType from '@/type/option-value'
-import ConfigurationInspection from '../type/configuration-inspection'
-import RawSettingDefinition from '@/type/raw-setting-definition'
-import SettingDefinition from '@/type/setting-definition'
-import SettingOptionDefinition from '@/type/setting-option-definition'
-import RawSettingOption from '@/type/raw-setting-option'
-import { commands as vscCmds, ConfigurationTarget, l10n } from 'vscode'
+import yn from 'yn'
+import { l10n } from 'vscode'
 
-export function hasAnyUserValue(inspect: ConfigurationInspection<unknown[]> | undefined): boolean {
-  if (!inspect) {
-    return false
-  }
-  return (
-    inspect.workspaceFolderValue !== undefined ||
-    inspect.workspaceFolderLanguageValue !== undefined ||
-    inspect.workspaceValue !== undefined ||
-    inspect.workspaceLanguageValue !== undefined ||
-    inspect.globalValue !== undefined ||
-    inspect.globalLanguageValue !== undefined
-  )
-}
+import ValueType from '@/type/option-value'
+import { EXTENSION_ID } from '@lib/constants'
+import RawSettingOption from '@/type/raw-setting-option'
+import SettingDefinition from '@/type/setting-definition'
+import RawSettingDefinition from '@/type/raw-setting-definition'
+import SettingOptionDefinition from '@/type/setting-option-definition'
+/**
+ *  Komut için, extension'un kendi kimliği ile birleştirilmiş benzersiz bir kimliği oluşturur.
+ * @example
+ * makeCommandId('jumpToSettings') -> quicky.jumpToSettings
+ */
+export const makeCommandId = <T extends string>(commandName: T): T =>
+  (EXTENSION_ID + '.' + commandName) as T
 
 export function convertStringToPrimitiveIfPossible(value: ValueType): ValueType {
   if (typeof value !== 'string') {
@@ -119,8 +114,8 @@ export function areValuesEquivalent(a: ValueType, b: ValueType): boolean {
     return a === b
   }
 
-  const boolA = toBooleanLike(a)
-  const boolB = toBooleanLike(b)
+  const boolA = yn(a)
+  const boolB = yn(b)
   if (boolA !== undefined && boolB !== undefined) {
     return boolA === boolB
   }
@@ -132,22 +127,6 @@ export function areValuesEquivalent(a: ValueType, b: ValueType): boolean {
   }
 
   return normalizeComparisonValue(a) === normalizeComparisonValue(b)
-}
-
-export function toBooleanLike(value: ValueType): boolean | undefined {
-  if (typeof value === 'boolean') {
-    return value
-  }
-  if (typeof value === 'string') {
-    const lowered = value.trim().toLowerCase()
-    if (lowered === 'true') {
-      return true
-    }
-    if (lowered === 'false') {
-      return false
-    }
-  }
-  return undefined
 }
 
 export function toNumberLike(value: ValueType): number | undefined {
@@ -176,22 +155,6 @@ export function normalizeComparisonValue(value: ValueType): string {
   return `str:${value}`
 }
 
-export function extractSampleValue(inspect: ConfigurationInspection<unknown> | undefined): unknown {
-  if (!inspect) {
-    return undefined
-  }
-  if (inspect.workspaceFolderValue !== undefined) {
-    return inspect.workspaceFolderValue
-  }
-  if (inspect.workspaceValue !== undefined) {
-    return inspect.workspaceValue
-  }
-  if (inspect.globalValue !== undefined) {
-    return inspect.globalValue
-  }
-  return inspect.defaultValue
-}
-
 /**
  * Örnek değere uygun değeri döndürür.
  * @param value Değer. Boolean, number, string veya null/undefined değerleri olabilir.
@@ -204,7 +167,7 @@ export function coerceToMatchSample(value: ValueType, sample: unknown): ValueTyp
   }
 
   if (typeof sample === 'boolean') {
-    const bool = toBooleanLike(value)
+    const bool = yn(value)
     if (bool !== undefined) {
       return bool
     }
@@ -236,17 +199,6 @@ export function coerceToMatchSample(value: ValueType, sample: unknown): ValueTyp
   }
 
   return convertStringToPrimitiveIfPossible(value)
-}
-
-export async function setContextValue(contextKey: string, value: unknown): Promise<void> {
-  await vscCmds.executeCommand('setContext', contextKey, value)
-}
-
-export function resolveUpdateTarget(
-  _settingKey: string,
-  _inspectResult: ConfigurationInspection<unknown> | undefined,
-): ConfigurationTarget {
-  return ConfigurationTarget.Global
 }
 
 export function normalizeDefinition(

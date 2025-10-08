@@ -9,7 +9,7 @@ export const EXTENSION_ID: string = EXTENSION_NAME.toLowerCase()
 
 export const CONFIG_SECTION: string = EXTENSION_ID.toLowerCase()
 
-export const CONFIG_SETTING_DEFINITIONS: string = 'settingDefinitions'
+export const CONFIG_SETTING_DEFINITIONS: string = 'settings'
 
 export const CONFIGURATION_NAME: string = `${CONFIG_SECTION}.${CONFIG_SETTING_DEFINITIONS}`
 
@@ -46,15 +46,17 @@ export const DEFAULT_CONFIG_DEFINITIONS: RawSettingDefinition[] = [
   },
 ]
 
+//  New API Design: Do dont change anything or delete anything. Do not add any new properties. its preparing for 2.0 version.
 export const defaultSettingsSchema: QuickyConfigurationItem[] = [
   {
     key: 'typescript.referencesCodeLens.enabled',
     label: l10n.t('TypeScript Reference CodeLens'),
     value: {
-      type: 'toggle',
+      type: 'boolean',
       default: true,
-      labels: { on: l10n.t('On'), off: l10n.t('Off') },
-      mapping: { on: 'true', off: 'false' },
+      labels: { true: l10n.t('On'), false: l10n.t('Off') },
+      mapping: { true: 'true', false: 'false' },
+      allowCustomValue: false, // TODO: when type is boolean, default value is not allowed
     },
   },
 ]

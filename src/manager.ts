@@ -5,8 +5,8 @@ import {
   ExtensionContext,
   TextEditorRevealType,
   l10n,
-  commands as vscCmds,
-  window as vscWindow,
+  commands as vsCodeCommands,
+  window,
   workspace as vscWorkspace,
   Range,
   Selection,
@@ -14,10 +14,11 @@ import {
   QuickPickItem,
   QuickPickItemKind,
   ThemeIcon,
+  OutputChannel,
 } from 'vscode'
 
 import ValueType from '@type/option-value'
-import { makeCommandId } from '@util/command-id'
+import { makeCommandId } from '@/lib/utils'
 import SettingDefinition from '@type/setting-definition'
 import RawSettingDefinition from '@type/raw-setting-definition'
 import ConfigurationInspection from '@type/configuration-inspection'
@@ -27,7 +28,7 @@ import {
   NavigateQuickPickItem,
   OptionQuickPickItem,
 } from '@type/pick-item'
-import { DEFAULT_CONFIG_DEFINITIONS } from '@lib/constants'
+import { DEFAULT_CONFIG_DEFINITIONS, EXTENSION_ID } from '@lib/constants'
 import {
   CONFIG_SECTION,
   CONFIG_SETTING_DEFINITIONS,
@@ -38,46 +39,64 @@ import {
   areValuesEquivalent,
   coerceToMatchSample,
   extractRawDefinitions,
-  extractSampleValue,
-  hasAnyUserValue,
   normalizeDefinition,
   normalizeOptionValue,
-  resolveUpdateTarget,
-  setContextValue,
-} from '@util/helper'
+} from '@/lib/utils'
 
-/**
- * Uzantının temel işlevlerini yönetir ve VSCode'un yapılandırma değişikliklerini izler.
- */
+// Uzantının temel işlevlerini yönetir ve VSCode'un yapılandırma değişikliklerini izler.
 export default class ExtensionManager implements Disposable {
-  private settings: SettingDefinition[] = []
+  public static readonly CID_SHOW_QUICKY_PICKER = makeCommandId('showPicker')
 
-  private configurationKeys: Set<string> = new Set<string>()
+  private settings: SettingDefinition[]
+  private keysToObserve: Set<string>
 
+  private needsReload: boolean
+  private disposed: boolean
+
+  // Promise for reload. We need to store it because we want to wait for the reload to complete before updating the context values.
   private reloadPromise: Promise<void> | undefined
 
-  private needsReload = true
-
-  private disposed = false
-
-  private readonly outputChannel = vscWindow.createOutputChannel(EXTENSION_NAME)
-
-  public static SHOW_QUICKY_PICKER_COMMAND_ID = makeCommandId('showSettingsMenu')
+  private readonly outputChannel: OutputChannel
 
   constructor(private readonly extensionContext: ExtensionContext) {
+    this.settings = []
+    this.keysToObserve = new Set<string>()
+    this.needsReload = true
+    this.disposed = false
+    this.outputChannel = window.createOutputChannel(EXTENSION_NAME)
     this.extensionContext.subscriptions.push(this.outputChannel)
   }
 
-  async init(): Promise<void> {
-    await this.initializeDefaults()
+  public async init(): Promise<void> {
+    // We don't need to restore defaults if the user has already set some values or values is valid.
+    const configuration = vscWorkspace.getConfiguration(EXTENSION_ID)
+    const inspect = configuration.inspect<RawSettingDefinition[]>(CONFIG_SETTING_DEFINITIONS)
+
+    if (
+      inspect &&
+      !(
+        inspect.workspaceFolderValue !== undefined ||
+        inspect.workspaceFolderLanguageValue !== undefined ||
+        inspect.workspaceValue !== undefined ||
+        inspect.workspaceLanguageValue !== undefined ||
+        inspect.globalValue !== undefined ||
+        inspect.globalLanguageValue !== undefined
+      )
+    ) {
+      await this.initWithDefaults({
+        sectionName: CONFIG_SETTING_DEFINITIONS,
+        initialValues: DEFAULT_CONFIG_DEFINITIONS,
+      })
+    }
+
     await this.reload()
 
-    const commandDisposable = vscCmds.registerCommand(
-      ExtensionManager.SHOW_QUICKY_PICKER_COMMAND_ID,
+    const commandDisposable = vsCodeCommands.registerCommand(
+      ExtensionManager.CID_SHOW_QUICKY_PICKER,
       async () => {
         await this.reloadIfNeeded()
         if (this.settings.length === 0) {
-          void vscWindow.showInformationMessage(l10n.t('No settings available to display.'))
+          void window.showInformationMessage(l10n.t('No settings available to display.'))
           return
         }
         await void this.presentPicker()
@@ -85,41 +104,44 @@ export default class ExtensionManager implements Disposable {
     )
 
     this.extensionContext.subscriptions.push(commandDisposable)
-    await this.update()
+    await this.updateContext()
   }
+
   /**
-   * @implements {Disposable} Olay dinleme veya bir zamanlayıcı gibi kaynakları serbest bırakabilen bir türü temsil eder.
-   * @remarks VS Code API'si `ExtensionContext.subscriptions.push()` içinde yalnızca `Disposable` interface/protocol'üne uygun bir tür kabul ettiği için ve uzantı devre dışı bırakıldığında `dispose()` çağrısının otomatik tetiklenmesi gerektiğinden bu arayüz uygulanır.
+   * VS Code API'si `ExtensionContext.subscriptions.push()` içinde yalnızca `Disposable` interface/protocol'üne uygun bir tür kabul ettiği için ve uzantı devre dışı bırakıldığında `dispose()` çağrısının otomatik tetiklenmesi gerektiğinden bu arayüz uygulanır.
    */
   dispose(): any {
     if (this.disposed) return
     this.disposed = true
   }
 
-  // #region Methods
   /**
-   * Yapılandırmadaki değişikliği tanımlayan eventi ele alır.
+   * Aktivasyon sonrası yapılandırmadaki değişikliği tanımlayan eventi ele alır.
    * @param event Yapılandırmadaki değişikliği tanımlayan event.
    */
   public async configurationDidChange(event: ConfigurationChangeEvent): Promise<void> {
     if (event.affectsConfiguration(CONFIGURATION_NAME)) {
       this.needsReload = true
       await this.reload()
-      await this.update()
+      await this.updateContext()
       return
     }
 
-    if (this.configurationKeys.size === 0) return
+    if (this.keysToObserve.size === 0) return
 
-    for (const id of this.configurationKeys) {
+    for (const id of this.keysToObserve) {
       if (event.affectsConfiguration(id)) {
-        await this.update()
+        await this.updateContext()
         break
       }
     }
   }
 
-  public async update(): Promise<void> {
+  private async setContextValue(contextKey: string, value: unknown): Promise<void> {
+    await vsCodeCommands.executeCommand('setContext', contextKey, value)
+  }
+
+  public async updateContext(): Promise<void> {
     await this.reloadIfNeeded()
 
     const configuration = vscWorkspace.getConfiguration()
@@ -128,13 +150,22 @@ export default class ExtensionManager implements Disposable {
     for (const definition of this.settings) {
       const inspect = configuration.inspect<unknown>(definition.id)
       const currentValue = this.currentValueFor(definition, configuration, inspect)
-      promises.push(setContextValue(definition.contextKey, currentValue))
+      this.outputChannel.appendLine(
+        l10n.t(
+          '[{0}] Updating context value for {1} ({2}): {3}',
+          EXTENSION_NAME,
+          definition.id,
+          definition.contextKey,
+          currentValue as string,
+        ),
+      )
+      promises.push(this.setContextValue(definition.contextKey, currentValue))
 
       for (const option of definition.options) {
         const optionValue = this.coerceOptionValue(option.rawValue, inspect)
         const matches = areValuesEquivalent(currentValue, optionValue)
         promises.push(
-          setContextValue(definition.contextKey + '.is.' + option.contextValueKey, matches),
+          this.setContextValue(definition.contextKey + '.is.' + option.contextValueKey, matches),
         )
       }
     }
@@ -164,11 +195,12 @@ export default class ExtensionManager implements Disposable {
   private async reloadNow(): Promise<void> {
     this.needsReload = false
 
-    const definitionsMap = new Map<string, SettingDefinition>()
+    const definitionsDict = new Map<string, SettingDefinition>()
     for (const rawDefinition of DEFAULT_CONFIG_DEFINITIONS) {
       const normalized = normalizeDefinition(rawDefinition, 'builtin')
+
       if (normalized) {
-        definitionsMap.set(normalized.id, normalized)
+        definitionsDict.set(normalized.id, normalized)
       }
     }
 
@@ -179,7 +211,7 @@ export default class ExtensionManager implements Disposable {
     for (const rawDefinition of rawDefinitions) {
       const normalized = normalizeDefinition(rawDefinition, 'settings')
       if (normalized) {
-        definitionsMap.set(normalized.id, normalized)
+        definitionsDict.set(normalized.id, normalized)
       } else {
         const id =
           typeof rawDefinition === 'object' && rawDefinition && 'id' in rawDefinition
@@ -191,27 +223,24 @@ export default class ExtensionManager implements Disposable {
       }
     }
 
-    this.settings = Array.from(definitionsMap.values())
-    this.configurationKeys = new Set(this.settings.map((definition) => definition.id))
+    this.settings = Array.from(definitionsDict.values())
+    this.keysToObserve = new Set(this.settings.map((definition) => definition.id))
   }
 
-  private async initializeDefaults(): Promise<void> {
-    const configuration = vscWorkspace.getConfiguration(CONFIG_SECTION)
-    const inspect = configuration.inspect<RawSettingDefinition[]>(CONFIG_SETTING_DEFINITIONS)
-    if (hasAnyUserValue(inspect)) {
-      return
-    }
-
+  async initWithDefaults({
+    sectionName,
+    initialValues,
+  }: {
+    sectionName: string
+    initialValues: RawSettingDefinition[]
+  }): Promise<void> {
+    const configuration = vscWorkspace.getConfiguration(EXTENSION_ID)
+    this.outputChannel.appendLine(
+      l10n.t('[{0}] Saving default definitions to user settings.', configuration),
+    )
     try {
-      await configuration.update(
-        CONFIG_SETTING_DEFINITIONS,
-        DEFAULT_CONFIG_DEFINITIONS,
-        ConfigurationTarget.Global,
-      )
+      await configuration.update(sectionName, initialValues, ConfigurationTarget.Global)
       this.needsReload = true
-      this.outputChannel.appendLine(
-        l10n.t('[{0}] Default definitions added to user settings.', EXTENSION_NAME),
-      )
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       this.outputChannel.appendLine(
@@ -222,36 +251,6 @@ export default class ExtensionManager implements Disposable {
         ),
       )
     }
-  }
-
-  private async applyOptionSelection(
-    definition: SettingDefinition,
-    option: SettingOptionDefinition,
-    inspect: ConfigurationInspection<unknown> | undefined,
-  ): Promise<void> {
-    const configuration = vscWorkspace.getConfiguration()
-    const resolvedInspect = inspect ?? configuration.inspect<unknown>(definition.id)
-    const valueToWrite = this.coerceOptionValue(option.rawValue, resolvedInspect)
-    const target = resolveUpdateTarget(definition.id, resolvedInspect)
-
-    await configuration.update(definition.id, valueToWrite, target)
-    await this.update()
-
-    void vscWindow.showInformationMessage(l10n.t('{0}: {1}', definition.label, option.label))
-  }
-
-  private optionMatching(
-    definition: SettingDefinition,
-    value: ValueType,
-    inspect: ConfigurationInspection<unknown> | undefined,
-  ): SettingOptionDefinition | undefined {
-    for (const option of definition.options) {
-      const optionValue = this.coerceOptionValue(option.rawValue, inspect)
-      if (areValuesEquivalent(value, optionValue)) {
-        return option
-      }
-    }
-    return undefined
   }
 
   private currentValueFor(
@@ -278,18 +277,80 @@ export default class ExtensionManager implements Disposable {
     value: ValueType,
     inspect: ConfigurationInspection<unknown> | undefined,
   ): ValueType {
-    const sample = extractSampleValue(inspect)
+    let sample: unknown = undefined
+    if (!inspect) {
+      sample = undefined
+    }
+    if (inspect && inspect.workspaceFolderValue !== undefined) {
+      sample = inspect.workspaceFolderValue
+    }
+    if (inspect && inspect.workspaceValue !== undefined) {
+      sample = inspect.workspaceValue
+    }
+    if (inspect && inspect.globalValue !== undefined) {
+      sample = inspect.globalValue
+    }
+    if (inspect && inspect.defaultValue !== undefined) {
+      sample = inspect.defaultValue
+    }
     return coerceToMatchSample(value, sample)
   }
 
-  // #region UI
-  private async presentPicker(): Promise<void> {
+  private async presentPicker(pickedDefinition?: SettingDefinition): Promise<void> {
     const configuration = vscWorkspace.getConfiguration()
+
+    if (pickedDefinition) {
+      const inspect = configuration.inspect<unknown>(pickedDefinition.id)
+      const currentValue = this.currentValueFor(pickedDefinition, configuration, inspect)
+
+      const items: OptionQuickPickItem[] = pickedDefinition.options.map((option) => {
+        const optionValue = this.coerceOptionValue(option.rawValue, inspect)
+        const isCurrent = areValuesEquivalent(currentValue, optionValue)
+        return {
+          label: option.label,
+          iconPath: isCurrent ? new ThemeIcon('chevron-right') : undefined,
+          picked: isCurrent,
+          option,
+        }
+      })
+
+      const selection = await window.showQuickPick(items, {
+        placeHolder: pickedDefinition.label,
+      })
+
+      if (!selection) {
+        return
+      }
+
+      const selectedValue = this.coerceOptionValue(selection.option.rawValue, inspect)
+      if (areValuesEquivalent(currentValue, selectedValue)) {
+        return
+      }
+
+      const valueToWrite = this.coerceOptionValue(selection.option.rawValue, inspect)
+
+      await configuration.update(pickedDefinition.id, valueToWrite, ConfigurationTarget.Global)
+      await this.updateContext()
+
+      void window.showInformationMessage(
+        l10n.t('{0}: {1}', pickedDefinition.label, selection.option.label),
+      )
+      return
+    }
 
     const definitionItems: DefinitionQuickPickItem[] = this.settings.map((definition) => {
       const inspect = configuration.inspect<unknown>(definition.id)
       const currentValue = this.currentValueFor(definition, configuration, inspect)
-      const option = this.optionMatching(definition, currentValue, inspect)
+
+      let option: SettingOptionDefinition | undefined = undefined
+      for (const _option of definition.options) {
+        const optionValue = this.coerceOptionValue(_option.rawValue, inspect)
+        if (areValuesEquivalent(currentValue, optionValue)) {
+          option = _option
+          break
+        }
+      }
+
       return {
         label: definition.label,
         description: option
@@ -300,7 +361,7 @@ export default class ExtensionManager implements Disposable {
     })
 
     if (definitionItems.length === 0) {
-      void vscWindow.showInformationMessage(l10n.t('No settings available to display.'))
+      void window.showInformationMessage(l10n.t('No settings available to display.'))
     }
 
     const goToSettingsItem: NavigateQuickPickItem = {
@@ -318,7 +379,7 @@ export default class ExtensionManager implements Disposable {
       goToSettingsItem,
     ]
 
-    const picked = await vscWindow.showQuickPick(items, {
+    const picked = await window.showQuickPick(items, {
       placeHolder: l10n.t('Select the setting you want to update'),
     })
 
@@ -327,70 +388,33 @@ export default class ExtensionManager implements Disposable {
     }
 
     if ('quickyNavigate' in picked) {
-      await this.revealDefinitionsInSettingsFile()
+      await this.navigateToSettingsFileIfExists()
       return
     }
 
     if ('definition' in picked) {
-      await this.presentOptionPicker(picked.definition)
+      await this.presentPicker(picked.definition)
       return
     }
   }
-  private getCheckboxIcon(isCurrent: boolean): ThemeIcon | undefined {
-    return isCurrent ? new ThemeIcon('chevron-right') : undefined
-  }
-  private async presentOptionPicker(definition: SettingDefinition): Promise<void> {
-    const configuration = vscWorkspace.getConfiguration()
-    const inspect = configuration.inspect<unknown>(definition.id)
-    const currentValue = this.currentValueFor(definition, configuration, inspect)
 
-    const items: OptionQuickPickItem[] = definition.options.map((option) => {
-      const optionValue = this.coerceOptionValue(option.rawValue, inspect)
-      const isCurrent = areValuesEquivalent(currentValue, optionValue)
-      return {
-        label: option.label,
-        iconPath: this.getCheckboxIcon(isCurrent),
-        picked: isCurrent,
-        option,
-      }
-    })
+  private async navigateToSettingsFileIfExists(): Promise<void> {
+    void (await vsCodeCommands.executeCommand('workbench.action.openSettingsJson'))
 
-    const selection = await vscWindow.showQuickPick(items, {
-      placeHolder: definition.label,
-    })
-
-    if (!selection) {
-      return
-    }
-
-    const selectedValue = this.coerceOptionValue(selection.option.rawValue, inspect)
-    if (areValuesEquivalent(currentValue, selectedValue)) {
-      return
-    }
-
-    await this.applyOptionSelection(definition, selection.option, inspect)
-  }
-
-  // #endregion UI
-  // #endregion Methods
-
-  async revealDefinitionsInSettingsFile(): Promise<void> {
-    await vscCmds.executeCommand('workbench.action.openSettingsJson')
-    const editor = vscWindow.activeTextEditor
+    const editor = window.activeTextEditor
     if (!editor) return
+
     const document = editor.document
     const text = document.getText()
-    const index = text.indexOf('"quicky.settingDefinitions"')
+    const index = text.indexOf('"quicky.settings"')
     if (index === -1) return
+
     const position = document.positionAt(index)
     editor.selection = new Selection(position, position)
     const range = new Range(position, position)
     editor.revealRange(range, TextEditorRevealType.AtTop)
-    void vscWindow.showInformationMessage(
-      l10n.t(
-        'Add `{0}` to the opened settings file to configure Quicky.',
-        '"quicky.settingDefinitions"',
-      ),
+    void window.showInformationMessage(
+      l10n.t('Add `{0}` to the opened settings file to configure Quicky.', '"quicky.settings"'),
     )
   }
 }
